@@ -10,8 +10,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.shopify.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=3">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Jost:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=2">
+<script>if(!matchMedia("(prefers-reduced-motion:reduce)").matches)document.documentElement.classList.add("motion")</script>
 </head>
 <body data-page="home">
 <div class="testbar">Versión de prueba · Rediseño de <a href="https://littium.com">littium.com</a> — las compras se hacen en la tienda real</div>
@@ -19,17 +20,17 @@
 <main>
   <section class="hero">
     <div class="wrap">
-      <div class="copy rv in">
-        <span class="eyebrow">Joyería artesanal · Ciudad de México</span>
-        <h1>El anillo de tu historia, <em>hecho a mano</em></h1>
-        <p class="lead">Anillos de compromiso, argollas de matrimonio y churumbelas fabricados artesanalmente, con 25 años de trayectoria.</p>
-        <div class="btns">
+      <div class="copy">
+        <span class="eyebrow rv">Joyería artesanal · Ciudad de México</span>
+        <h1 class="rv">El anillo de tu historia, <em>hecho a mano</em></h1>
+        <p class="lead rv">Anillos de compromiso, argollas de matrimonio y churumbelas fabricados artesanalmente, con 25 años de trayectoria.</p>
+        <div class="btns rv">
           <a class="btn solid" href="collection.html?c=anillos-de-compromiso-arma-tu-anillo">Anillos de compromiso</a>
-          <a class="btn line" href="https://josekb-arch.github.io/disenador-anillos/">Diseña tu anillo</a>
+          <a class="tlink" href="https://josekb-arch.github.io/disenador-anillos/">Diseña tu anillo</a>
         </div>
       </div>
-      <a class="art rv in d2" id="hero-link" href="#">
-        <div class="arch"><img id="hero-img" alt="" width="900" height="900"></div>
+      <a class="art rv" id="hero-link" href="#">
+        <div class="frame"><img id="hero-img" alt="" width="900" height="900" fetchpriority="high"></div>
         <div class="tag" id="hero-tag"></div>
       </a>
     </div>
@@ -136,6 +137,9 @@
 </main>
 <div id="chrome-footer"></div>
 <noscript><p class="noscript">Esta página necesita JavaScript para mostrar el catálogo.</p></noscript>
-<script src="app.js?v=1"></script>
+<script defer src="vendor/gsap.min.js?v=2"></script>
+<script defer src="vendor/ScrollTrigger.min.js?v=2"></script>
+<script defer src="vendor/lenis.min.js?v=2"></script>
+<script defer src="app.js?v=2"></script>
 </body>
 </html>

@@ -6,6 +6,12 @@
   var D1 = "https://josekb-arch.github.io/disenador-anillos/";
   var D2 = "https://josekb-arch.github.io/ai-anillos/";
   var catalog = null;
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var hasG = !!(window.gsap && window.ScrollTrigger);
+  var motion = hasG && !reduce;
+  var lenis = null;
+  if (!motion) document.documentElement.classList.remove("motion");
+  if (hasG) gsap.registerPlugin(ScrollTrigger);
 
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -23,6 +29,10 @@
   function sized(url, w) {
     if (!url) return "";
     return url + (url.indexOf("?") >= 0 ? "&" : "?") + "width=" + w;
+  }
+
+  function srcset(u, ws) {
+    return ws.map(function (w) { return sized(u, w) + " " + w + "w"; }).join(", ");
   }
 
   function priceLabel(p) {
@@ -47,14 +57,15 @@
   function colLink(handle) { return "collection.html?c=" + encodeURIComponent(handle); }
   function prodLink(handle) { return "product.html?p=" + encodeURIComponent(handle); }
 
-  function card(p, i) {
+  function card(p) {
     var img0 = p.images && p.images[0];
     var img1 = p.images && p.images[1];
+    var sz = "(max-width:1100px) 50vw, 30vw";
     return (
-      '<a class="pcard rv d' + ((i || 0) % 4) + '" href="' + prodLink(p.handle) + '">' +
+      '<a class="pcard rv" href="' + prodLink(p.handle) + '">' +
         '<div class="im">' +
-          (img0 ? '<img class="a" loading="lazy" decoding="async" width="400" height="400" alt="' + esc(p.title) + '" src="' + sized(img0, 480) + '">' : "") +
-          (img1 ? '<img class="b" loading="lazy" decoding="async" alt="" src="' + sized(img1, 480) + '">' : "") +
+          (img0 ? '<img class="a" loading="lazy" decoding="async" width="600" height="600" alt="' + esc(p.title) + '" src="' + sized(img0, 640) + '" srcset="' + srcset(img0, [480, 720, 1000]) + '" sizes="' + sz + '">' : "") +
+          (img1 ? '<img class="b" loading="lazy" decoding="async" width="600" height="600" alt="" src="' + sized(img1, 640) + '" srcset="' + srcset(img1, [480, 720, 1000]) + '" sizes="' + sz + '">' : "") +
         "</div>" +
         '<div class="meta">' +
           "<h3>" + esc(p.title) + "</h3>" +
@@ -91,13 +102,14 @@
     var design = '<div class="it"><button class="top" type="button" aria-haspopup="true">Diseña tu anillo</button>' +
       '<div class="drop"><a href="' + D1 + '">Diseñador 3D</a><a href="' + D2 + '">Diseño con IA</a></div></div>';
 
-    var drawer = '<div class="g">Colecciones</div>' +
-      cols.map(function (c) { return '<a class="sm" href="' + colLink(c.handle) + '">' + esc(c.title) + "</a>"; }).join("") +
-      '<div class="g">Diseña tu anillo</div>' +
-      '<a class="sm" href="' + D1 + '">Diseñador 3D</a>' +
-      '<a class="sm" href="' + D2 + '">Diseño con IA</a>' +
-      '<div class="g">Contacto</div>' +
-      '<a class="sm" href="mailto:' + MAIL + '">' + MAIL + "</a>";
+    var n = 0;
+    function st(html) { return html.replace("<", '<').replace(/^<(\w+)/, function (m, tag) { return "<" + tag + ' style="--i:' + (n++) + '"'; }); }
+    var drawer =
+      cols.map(function (c) { return st('<a class="st" href="' + colLink(c.handle) + '">' + esc(c.title) + "</a>"); }).join("") +
+      st('<div class="g st">Diseña tu anillo</div>') +
+      st('<a class="st sm" href="' + D1 + '">Diseñador 3D</a>') +
+      st('<a class="st sm" href="' + D2 + '">Diseño con IA</a>') +
+      st('<a class="st mail" href="mailto:' + MAIL + '">' + MAIL + "</a>");
 
     var header = document.getElementById("chrome-header");
     header.innerHTML =
@@ -140,18 +152,16 @@
 
     var hb = $(".hamb");
     var drawerEl = $(".drawer");
-    hb.addEventListener("click", function () {
-      var open = document.body.classList.toggle("menu");
+    function setMenu(open) {
+      document.body.classList.toggle("menu", open);
       hb.setAttribute("aria-expanded", open ? "true" : "false");
       if (drawerEl) drawerEl.setAttribute("aria-hidden", open ? "false" : "true");
-    });
-    $$(".drawer a").forEach(function (a) {
-      a.addEventListener("click", function () {
-        document.body.classList.remove("menu");
-        hb.setAttribute("aria-expanded", "false");
-        if (drawerEl) drawerEl.setAttribute("aria-hidden", "true");
-      });
-    });
+      if (lenis) { if (open) lenis.stop(); else lenis.start(); }
+      if (!lenis) document.documentElement.style.overflow = open ? "hidden" : "";
+    }
+    hb.addEventListener("click", function () { setMenu(!document.body.classList.contains("menu")); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") setMenu(false); });
+    $$(".drawer a").forEach(function (a) { a.addEventListener("click", function () { setMenu(false); }); });
     var h = $("header.site");
     function onScroll() { h.classList.toggle("scrolled", window.scrollY > 20); }
     onScroll();
@@ -159,20 +169,25 @@
   }
 
   function reveal() {
-    var els = $$(".rv:not(.in)");
-    if (!("IntersectionObserver" in window)) {
-      els.forEach(function (e) { e.classList.add("in"); });
-      return;
-    }
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting) {
-          e.target.classList.add("in");
-          io.unobserve(e.target);
-        }
-      });
-    }, { rootMargin: "0px 0px -6% 0px" });
-    els.forEach(function (e) { io.observe(e); });
+    var els = $$(".rv:not([data-rv])");
+    els.forEach(function (e) { e.setAttribute("data-rv", "1"); });
+    if (!motion || !els.length) return;
+    gsap.set(els, { y: 36 });
+    ScrollTrigger.batch(els, {
+      start: "top 94%",
+      once: true,
+      onEnter: function (batch) {
+        gsap.to(batch, { opacity: 1, y: 0, duration: 1.5, ease: "power3.out", stagger: 0.16, overwrite: true });
+      }
+    });
+  }
+
+  function initLenis() {
+    if (!motion || !window.Lenis) return;
+    lenis = new Lenis({ duration: 1.4, easing: function (x) { return Math.min(1, 1.001 - Math.pow(2, -10 * x)); }, smoothWheel: true });
+    lenis.on("scroll", ScrollTrigger.update);
+    gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
+    gsap.ticker.lagSmoothing(0);
   }
 
   function home() {
@@ -187,7 +202,7 @@
       );
     }).join("");
 
-    var featured = (catalog.featured || []).map(prodByHandle).filter(Boolean);
+    var featured = (catalog.featured || []).map(prodByHandle).filter(Boolean).slice(0, 6);
     $("#featured").innerHTML = featured.map(card).join("");
 
     var hero = prodByHandle(catalog.hero) || featured[0];
@@ -197,6 +212,7 @@
       himg.alt = hero.title;
       $("#hero-tag").innerHTML = "<b>" + esc(hero.title) + "</b><span>" + priceLabel(hero) + "</span>";
       $("#hero-link").href = prodLink(hero.handle);
+      if (motion) gsap.fromTo(himg, { scale: 1.1 }, { scale: 1, duration: 2.6, ease: "power2.out" });
     }
   }
 
@@ -286,8 +302,8 @@
     }
 
     root.innerHTML =
-      '<div class="prod">' +
-        '<div class="gal" id="gal"><div class="th">' + thumbs + '</div><div class="main"><img id="mainimg" alt="' + esc(p.title) + '" src="' + sized(p.images[0], 1000) + '"></div></div>' +
+      '<div class="prod rv">' +
+        '<div class="gal" id="gal"><div class="th">' + thumbs + '</div><div class="main"><img id="mainimg" alt="' + esc(p.title) + '" width="1000" height="1000" src="' + sized(p.images[0], 1000) + '" srcset="' + srcset(p.images[0], [640, 1000, 1400]) + '" sizes="(max-width:900px) 100vw, 55vw"></div></div>' +
         '<div class="info">' +
           (col ? '<span class="eyebrow">' + esc(col.title) + "</span>" : "") +
           "<h1>" + esc(p.title) + "</h1>" +
@@ -296,7 +312,7 @@
           '<div id="popts">' + optsHtml + "</div>" +
           '<div class="acts">' +
             '<a class="btn solid" id="quote" href="#">Solicitar cotización</a>' +
-            '<a class="btn line" id="buy" href="' + STORE + "/products/" + encodeURIComponent(p.handle) + '">Comprar en littium.com</a>' +
+            '<a class="tlink" id="buy" href="' + STORE + "/products/" + encodeURIComponent(p.handle) + '">Comprar en littium.com</a>' +
           "</div>" +
           '<div class="desc">' + (p.description || []).map(function (x) { return "<p>" + esc(x) + "</p>"; }).join("") + "</div>" +
           designHint +
@@ -313,7 +329,7 @@
         var m = $("#mainimg");
         m.style.opacity = "0";
         setTimeout(function () {
-          m.src = sized(p.images[+b.getAttribute("data-i")], 1000);
+          var u = p.images[+b.getAttribute("data-i")]; m.removeAttribute("srcset"); m.src = sized(u, 1000);
           m.onload = function () { m.style.opacity = "1"; };
         }, 160);
       });
@@ -377,11 +393,13 @@
 
   function start() {
     renderChrome();
+    initLenis();
     var page = document.body.getAttribute("data-page");
     if (page === "home") home();
     else if (page === "collection") collectionPage();
     else if (page === "product") productPage();
     reveal();
+    if (hasG) window.addEventListener("load", function () { ScrollTrigger.refresh(); });
   }
 
   fetch("data/catalog.json")
